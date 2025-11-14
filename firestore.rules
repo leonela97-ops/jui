@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Unified collection for all users (clients and providers)
+    match /users/{userId} {
+      // A user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // The requesting user is the owner of the document.
+      function isOwner() {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+      
+      // Allow public read access to user profiles. This is necessary
+      // for clients to see provider details and for the app to check
+      // a provider's status before displaying their services.
+      allow read: if true;
+
+      // Users can create their own profile document.
+      // The new document's ID must match the creator's UID.
+      allow create: if isOwner();
+      
+      // Users can update or delete their own profile.
+      allow update, delete: if isOwner();
+    }
+    
+    // Services offered by providers
+    match /services/{serviceId} {
+        // Anyone can view the list of services or get a single service.
+        allow get, list: if true;
+        
+        // A provider can create a service if the service's 'uid' matches their own auth uid.
+        allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+        
+        // Only the provider who owns the service can update or delete it.
+        allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Bookings made by clients for a service
+    match /bookings/{bookingId} {
+        // The requesting user is the client who made the booking.
+        function isClientOwner() {
+            return request.auth != null && request.auth.uid == resource.data.clientId;
+        }
+        
+        // The requesting user is the provider of the booked service.
+        function isProviderOwner() {
+            return request.auth != null && request.auth.uid == resource.data.providerId;
+        }
+
+        // A client can create their own booking.
+        allow create: if request.auth != null && request.resource.data.clientId == request.auth.uid;
+        
+        // The client who made the booking or the provider of the service can view it.
+        allow get: if isClientOwner() || isProviderOwner();
+        
+        // Only the client or the provider can update or delete the booking.
+        allow update, delete: if isClientOwner() || isProviderOwner();
+    }
+  }
+}

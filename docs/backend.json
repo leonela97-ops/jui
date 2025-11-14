@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user on the platform, who can be either a Client or a Provider.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the user, matching Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name from the auth provider."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "The user's profile picture URL from the auth provider."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user, determining their permissions and capabilities.",
+          "enum": [
+            "client",
+            "provider"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of a provider's account (e.g., active, suspended). Only applicable to providers.",
+          "enum": [
+            "active",
+            "suspended"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp of when the user was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "createdAt"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Represents a specific service offered by a provider.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the service entity."
+        },
+        "uid": {
+          "type": "string",
+          "description": "The UID of the provider offering the service."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the service (e.g., Tennis Lessons, Art Classes)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the service."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location where the service is provided."
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the service."
+        },
+        "priceUnit": {
+          "type": "string",
+          "enum": [
+            "hourly",
+            "fixed"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "name",
+        "description",
+        "location",
+        "price",
+        "priceUnit",
+        "createdAt"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a booking of a service by a client.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "The UID of the client who made the booking."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "The UID of the provider of the service."
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "The ID of the booked service."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date and time of the booking.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the booking (e.g., pending, confirmed, cancelled).",
+          "enum": [
+            "pending",
+            "confirmed",
+            "cancelled"
+          ]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "The method of payment used for the booking."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "providerId",
+        "serviceId",
+        "date",
+        "status",
+        "paymentMethod",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "google.com",
+      "facebook.com"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores all user profiles (clients and providers). Path-based ownership: Only the authenticated user with matching {userId} can read/write their profile. Listing is allowed for authenticated users to check for DNI existence during registration."
+        }
+      },
+      {
+        "path": "/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Stores services offered by providers. Publicly readable. Only the provider with matching `uid` can create, update or delete their services."
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Stores booking information. A client can create their own booking. Only the client who made the booking or the provider of the service can read, update, or delete it."
+        }
+      }
+    ]
+  }
+}
